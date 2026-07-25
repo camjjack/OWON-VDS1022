@@ -1,0 +1,44 @@
+{
+  "nodes": {
+    "libusb-java": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1714325977,
+        "narHash": "sha256-rdk+dI/6YPBs/F5k4Zj5/wUMAE1ODl45iRwbZnqOAP0=",
+        "ref": "refs/heads/master",
+        "rev": "60116037e2d5d7332995defc30f4381400e61969",
+        "revCount": 45,
+        "type": "git",
+        "url": "https://salsa.debian.org/java-team/libusb-java.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://salsa.debian.org/java-team/libusb-java.git"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1784796856,
+        "narHash": "sha256-wWFrV5/Qbm+lyt5x20E/bSbfJiGKMo4RCxZV8cl/WZI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e2587caef70cea85dd97d7daab492899902dbf5d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "libusb-java": "libusb-java",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

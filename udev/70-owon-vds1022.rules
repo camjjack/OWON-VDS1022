@@ -1,0 +1,3 @@
+# OWON VDS1022/VDS1022I oscilloscope — grant the local user access to the device.
+# The scope enumerates with this fixed VID:PID before firmware upload.
+SUBSYSTEM=="usb", ATTR{idVendor}=="5345", ATTR{idProduct}=="1234", MODE="0666", TAG+="uaccess"
