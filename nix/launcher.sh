@@ -26,6 +26,21 @@ done
 chmod -R u+w "$APPHOME"
 cd "$APPHOME"
 
+# Java 8 only enables window translucency if the window manager advertises
+# _NET_WM_WINDOW_OPACITY in the root _NET_SUPPORTED list. Minimal WMs and
+# XWayland (Hyprland, sway, ...) omit it, so the app crashes during init with
+# "TRANSLUCENT translucency is not supported". Advertise the atom if it's
+# missing (harmless; the compositor either honours opacity or ignores it).
+# Disable with OWON_NO_OPACITY_FIX=1.
+if [ -n "${DISPLAY:-}" ] && [ -z "${OWON_NO_OPACITY_FIX:-}" ]; then
+  supported=$(@xprop@/bin/xprop -root _NET_SUPPORTED 2>/dev/null | sed -n 's/^_NET_SUPPORTED(ATOM) = //p')
+  case ",$supported," in
+    *_NET_WM_WINDOW_OPACITY*|,,) : ;;  # already advertised, or no WM present
+    *) @xprop@/bin/xprop -root -f _NET_SUPPORTED 32a \
+         -set _NET_SUPPORTED "$supported, _NET_WM_WINDOW_OPACITY" 2>/dev/null || true ;;
+  esac
+fi
+
 LAUNCHER=$(ls "$APPDIR"/plugins/org.eclipse.equinox.launcher_*.jar | head -n1)
 
 exec "$JAVA" \

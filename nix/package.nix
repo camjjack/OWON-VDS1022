@@ -1,6 +1,7 @@
 { lib
 , stdenv
 , temurin-bin-8
+, xprop
   # The libusbJava.so JNI shim, built from source (see nix/libusbjava.nix).
 , libusbjava
   # The official OWON app payload, fetched from OWON at build time
@@ -45,7 +46,8 @@ stdenv.mkDerivation {
     mkdir -p "$out/bin"
     substitute ${./launcher.sh} "$out/bin/owon-vds1022" \
       --replace-fail '@appdir@' "$share" \
-      --replace-fail '@java@' '${javaRuntime}'
+      --replace-fail '@java@' '${javaRuntime}' \
+      --replace-fail '@xprop@' '${xprop}'
     chmod +x "$out/bin/owon-vds1022"
     patchShebangs "$out/bin/owon-vds1022"
 
