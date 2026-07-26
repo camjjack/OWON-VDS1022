@@ -15,15 +15,32 @@ mkdir -p "$STATE/configuration" "$STATE/workspace"
 # The config.ini is static (uses platform:/base URLs, no absolute paths); refresh it each run.
 cp -f "$APPDIR/configuration/config.ini" "$STATE/configuration/config.ini"
 
-# The app reads/writes some files relative to its working directory
-# (e.g. flash_txt/flashmemory.txt, and it creates params/, pref/, record/ there),
-# so run from a writable, seeded working directory instead of the read-only store.
+# The app reads and writes many files relative to its working directory (e.g.
+# fpga/, flash_txt/flashmemory.txt) and creates dirs there (configuration/,
+# params/, pref/, record/). Mirror the read-only install tree into a writable
+# per-user working dir: symlink resource dirs, keep the written-to ones as real
+# copies, and leave app-created dirs for the app to make.
 APPHOME="$STATE/home"
 mkdir -p "$APPHOME"
+
+# Dirs the app writes into: seed once as real, writable copies.
 for d in flash_txt initInfo; do
-  [ -e "$APPDIR/$d" ] && cp -rn "$APPDIR/$d" "$APPHOME/" 2>/dev/null || true
+  if [ ! -e "$APPHOME/$d" ] && [ -e "$APPDIR/$d" ]; then
+    cp -r "$APPDIR/$d" "$APPHOME/$d"
+    chmod -R u+w "$APPHOME/$d"
+  fi
 done
-chmod -R u+w "$APPHOME"
+
+# Everything else (fpga/, docs/, ...): symlink so cwd-relative reads resolve.
+# Skip the writable/app-created dirs so they stay real and writable.
+for entry in "$APPDIR"/*; do
+  name=${entry##*/}
+  case "$name" in
+    flash_txt|initInfo|configuration) continue ;;
+  esac
+  [ -e "$APPHOME/$name" ] || ln -sfn "$entry" "$APPHOME/$name"
+done
+
 cd "$APPHOME"
 
 LAUNCHER=$(ls "$APPDIR"/plugins/org.eclipse.equinox.launcher_*.jar | head -n1)
