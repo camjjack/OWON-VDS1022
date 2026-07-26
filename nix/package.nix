@@ -1,7 +1,6 @@
 { lib
 , stdenv
 , temurin-bin-8
-, xprop
   # The libusbJava.so JNI shim, built from source (see nix/libusbjava.nix).
 , libusbjava
   # The official OWON app payload, fetched from OWON at build time
@@ -42,12 +41,17 @@ stdenv.mkDerivation {
     mkdir -p "$share/lib"
     cp ${libusbjava}/lib/libusbJava.so "$share/lib/"
 
+    # Bootclasspath shim: neutralises the app's unsupported window-translucency
+    # calls, which crash device init on XWayland/minimal WMs. See AWTUtilities.java.
+    mkdir -p _shimcls
+    ${temurin-bin-8}/bin/javac -d _shimcls nix/AWTUtilities.java
+    ${temurin-bin-8}/bin/jar cf "$share/lib/awtutil-shim.jar" -C _shimcls .
+
     # Launcher (substitute real store paths into the template).
     mkdir -p "$out/bin"
     substitute ${./launcher.sh} "$out/bin/owon-vds1022" \
       --replace-fail '@appdir@' "$share" \
-      --replace-fail '@java@' '${javaRuntime}' \
-      --replace-fail '@xprop@' '${xprop}'
+      --replace-fail '@java@' '${javaRuntime}'
     chmod +x "$out/bin/owon-vds1022"
     patchShebangs "$out/bin/owon-vds1022"
 
