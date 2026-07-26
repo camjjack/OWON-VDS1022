@@ -1,0 +1,12 @@
+
+# App-generated runtime files (must never be committed; the app writes these
+# into its working dir — belt-and-suspenders in case it is ever run in-tree)
+/configuration/
+/flash_txt/
+/initInfo/
+/params/
+/pref/
+/record/
+/workspace/
+configuration\*
+*_device_part
