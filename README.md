@@ -49,9 +49,13 @@ nix profile install github:camjjack/owon-vds1022
 ```
 
 **USB access:** the launcher runs as your user, so the scope needs a udev rule.
+On kernel 6.x you also need to keep the `usb_serial_simple` module from grabbing
+the scope — it has an "owon converter" entry that binds `5345:1234` as a serial
+port on every (re-)enumeration, which blocks libusb and stalls the app during the
+firmware-upload step of init.
 
-- **NixOS** — use the module (installs the package *and* the udev rule). Add the
-  input to your system flake:
+- **NixOS** — use the module (installs the package, the udev rule, **and**
+  blacklists `usb_serial_simple`). Add the input to your system flake:
 
   ```nix
   # flake.nix
@@ -64,14 +68,17 @@ nix profile install github:camjjack/owon-vds1022
   {
     imports = [ owon-vds1022.nixosModules.default ];
     programs.owon-vds1022.enable = true;
+    # programs.owon-vds1022.blacklistUsbSerial = false;  # opt out if needed
   }
   ```
 
-- **Non-NixOS** — install the rule manually:
+- **Non-NixOS** — install the rule and blacklist the serial driver manually:
 
   ```sh
   sudo cp udev/70-owon-vds1022.rules /etc/udev/rules.d/
   sudo udevadm control --reload-rules && sudo udevadm trigger
+  echo 'blacklist usb_serial_simple' | sudo tee /etc/modprobe.d/owon-vds1022.conf
+  sudo modprobe -r usb_serial_simple    # unload it now (reboot also works)
   ```
 
 Per-user state (Equinox cache, preferences, calibration) is written to
