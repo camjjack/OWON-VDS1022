@@ -1,3 +1,11 @@
-# OWON VDS1022/VDS1022I oscilloscope — grant the local user access to the device.
-# The scope enumerates with this fixed VID:PID before firmware upload.
+# OWON VDS1022 / VDS1022I oscilloscope.
+# The scope enumerates with this fixed VID:PID (both before and after firmware upload).
+
+# 1) Grant the local user access to the raw USB device (libusb needs read+write).
 SUBSYSTEM=="usb", ATTR{idVendor}=="5345", ATTR{idProduct}=="1234", MODE="0666", TAG+="uaccess"
+
+# 2) On modern kernels (6.x) a generic usb-serial driver (usb_serial_simple) claims
+#    interface 0, so the app fails with "usb_set_configuration: Device or resource busy".
+#    Detach whatever kernel driver binds to the scope's interface so libusb can claim it.
+#    The device re-enumerates during firmware upload, so this must re-fire on every bind.
+ACTION=="bind", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTRS{idVendor}=="5345", ATTRS{idProduct}=="1234", RUN+="/bin/sh -c 'echo %k > /sys%p/driver/unbind'"
