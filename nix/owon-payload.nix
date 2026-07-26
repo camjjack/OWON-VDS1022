@@ -45,6 +45,10 @@ stdenv.mkDerivation {
     cp -r _nsis/docs "$out/" 2>/dev/null || true
     cp _nsis/.eclipseproduct _nsis/artifacts.xml "$out/"
 
+    # Seed dirs the app reads/writes relative to its working directory
+    # (e.g. flash_txt/ holds init.txt and receives flashmemory.txt backups).
+    cp -r _nsis/flash_txt _nsis/initInfo "$out/" 2>/dev/null || true
+
     # Drop Windows-only pieces: the native launcher fragment and every DLL
     # (the bundled Windows JRE and launcher.exe are already outside plugins/).
     rm -rf "$out"/plugins/org.eclipse.equinox.launcher.win32.*
