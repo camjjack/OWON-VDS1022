@@ -35,6 +35,25 @@ stdenv.mkDerivation {
 
     # Official OWON 1.1.7 application payload, fetched from OWON at build time.
     cp -r ${owonPayload}/. "$share/"
+    chmod -R u+w "$share"   # store copies are read-only; we patch a jar below
+
+    jar=${temurin-bin-8}/bin/jar
+    javac=${temurin-bin-8}/bin/javac
+    java=${temurin-bin-8}/bin/java
+
+    # Patch a deadlock in the app: NoticeDialog.nofading disposes the init popup
+    # inside a synchronized(this) block on a background thread. Off-EDT dispose
+    # does invokeAndWait, and the EDT's removeNotify (input-method teardown) needs
+    # that same monitor -> the whole EDT deadlocks and the UI freezes. Neutralise
+    # the method (drops the cosmetic "initializing" notice; removes the deadlock).
+    # BCEL ships inside the JDK, so no external dependency is needed.
+    mkdir -p _tools
+    "$javac" -d _tools nix/NoOpMethods.java
+    noticeClass=com/owon/uppersoft/vds/ui/prompt/NoticeDialog.class
+    fjar="$share/plugins/com.owon.vds.foundation_1.0.0.jar"
+    mkdir -p _patch && ( cd _patch && "$jar" xf "$fjar" "$noticeClass" )
+    "$java" -cp _tools NoOpMethods "_patch/$noticeClass" nofading
+    ( cd _patch && "$jar" uf "$fjar" "$noticeClass" )
 
     # Linux libusb JNI shim, built from source (Debian java-team libusb-java).
     # OWON's bundled ch.ntb.usb 0.5.9 loads it via System.loadLibrary("usbJava").
@@ -44,8 +63,8 @@ stdenv.mkDerivation {
     # Bootclasspath shim: neutralises the app's unsupported window-translucency
     # calls, which crash device init on XWayland/minimal WMs. See AWTUtilities.java.
     mkdir -p _shimcls
-    ${temurin-bin-8}/bin/javac -d _shimcls nix/AWTUtilities.java
-    ${temurin-bin-8}/bin/jar cf "$share/lib/awtutil-shim.jar" -C _shimcls .
+    "$javac" -d _shimcls nix/AWTUtilities.java
+    "$jar" cf "$share/lib/awtutil-shim.jar" -C _shimcls .
 
     # Launcher (substitute real store paths into the template).
     mkdir -p "$out/bin"
